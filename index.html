@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <title>Better Decisions</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #f8f7f4;
+      --surface: #ffffff;
+      --border: rgba(0,0,0,0.1);
+      --border-mid: rgba(0,0,0,0.18);
+      --text: #1a1a1a;
+      --muted: #6b6b6b;
+      --faint: #999;
+      --accent: #2d6a4f;
+      --accent-light: #e8f5ee;
+      --amber: #854f0b;
+      --amber-light: #faeeda;
+      --blue: #185fa5;
+      --blue-light: #e6f1fb;
+      --radius: 14px;
+      --radius-sm: 8px;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #111110;
+        --surface: #1c1c1a;
+        --border: rgba(255,255,255,0.09);
+        --border-mid: rgba(255,255,255,0.16);
+        --text: #f0ede8;
+        --muted: #a09d99;
+        --faint: #666;
+        --accent: #5dcaa5;
+        --accent-light: #085041;
+        --amber: #fac775;
+        --amber-light: #633806;
+        --blue: #85b7eb;
+        --blue-light: #0c447c;
+      }
+    }
+
+    html, body {
+      height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      font-size: 16px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .app {
+      max-width: 480px;
+      margin: 0 auto;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      padding: 0 0 100px;
+    }
+
+    /* Header */
+    .header {
+      padding: 52px 20px 16px;
+      position: sticky;
+      top: 0;
+      background: var(--bg);
+      z-index: 10;
+      border-bottom: 0.5px solid var(--border);
+    }
+    .header h1 { font-size: 20px; font-weight: 600; letter-spacing: -0.3px; }
+    .header p { font-size: 13px; color: var(--muted); margin-top: 2px; }
+
+    /* Tabs */
+    .tabs {
+      display: flex;
+      gap: 6px;
+      padding: 12px 20px;
+      background: var(--bg);
+    }
+    .tab {
+      flex: 1;
+      padding: 8px;
+      border: 0.5px solid var(--border-mid);
+      border-radius: var(--radius-sm);
+      background: transparent;
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .tab.active {
+      background: var(--surface);
+      color: var(--text);
+      border-color: var(--border-mid);
+    }
+
+    /* Screens */
+    .screen { display: none; flex-direction: column; flex: 1; padding: 0 20px; }
+    .screen.visible { display: flex; }
+
+    /* Input area */
+    .input-wrap {
+      background: var(--surface);
+      border: 0.5px solid var(--border-mid);
+      border-radius: var(--radius);
+      padding: 14px;
+      margin: 4px 0 12px;
+    }
+    .input-label {
+      font-size: 12px;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      margin-bottom: 8px;
+    }
+    textarea {
+      width: 100%;
+      border: none;
+      background: transparent;
+      color: var(--text);
+      font-size: 15px;
+      font-family: inherit;
+      resize: none;
+      min-height: 90px;
+      outline: none;
+      line-height: 1.5;
+    }
+    textarea::placeholder { color: var(--faint); }
+
+    .submit-btn {
+      width: 100%;
+      padding: 13px;
+      background: var(--text);
+      color: var(--bg);
+      border: none;
+      border-radius: var(--radius-sm);
+      font-size: 15px;
+      font-weight: 500;
+      cursor: pointer;
+      margin-bottom: 20px;
+      transition: opacity 0.15s;
+    }
+    .submit-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+    /* Loading */
+    .loading {
+      display: none;
+      align-items: center;
+      gap: 10px;
+      padding: 14px 0;
+      color: var(--muted);
+      font-size: 14px;
+    }
+    .loading.show { display: flex; }
+    .dots { display: flex; gap: 4px; }
+    .dot {
+      width: 5px; height: 5px;
+      border-radius: 50%;
+      background: var(--muted);
+      animation: pulse 1.2s infinite;
+    }
+    .dot:nth-child(2) { animation-delay: 0.2s; }
+    .dot:nth-child(3) { animation-delay: 0.4s; }
+    @keyframes pulse {
+      0%, 80%, 100% { transform: scale(0.7); opacity: 0.3; }
+      40% { transform: scale(1); opacity: 1; }
+    }
+
+    /* Suggestion card */
+    .suggestion {
+      background: var(--surface);
+      border: 0.5px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      margin-bottom: 12px;
+      animation: slideIn 0.25s ease;
+    }
+    @keyframes slideIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .suggestion-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+    }
+    .category-tag {
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      padding: 3px 8px;
+      border-radius: 20px;
+    }
+    .cat-body { background: var(--accent-light); color: var(--accent); }
+    .cat-food { background: var(--amber-light); color: var(--amber); }
+    .cat-mood { background: var(--blue-light); color: var(--blue); }
+    .cat-energy { background: var(--amber-light); color: var(--amber); }
+    .cat-habits { background: var(--accent-light); color: var(--accent); }
+
+    .suggestion-time { font-size: 12px; color: var(--faint); }
+    .suggestion-original {
+      font-size: 13px;
+      color: var(--muted);
+      font-style: italic;
+      margin-bottom: 10px;
+      padding-bottom: 10px;
+      border-bottom: 0.5px solid var(--border);
+    }
+    .nudge {
+      font-size: 15px;
+      color: var(--text);
+      line-height: 1.55;
+      margin-bottom: 12px;
+    }
+    .tips { display: flex; flex-direction: column; gap: 8px; }
+    .tip {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      background: var(--bg);
+      border-radius: var(--radius-sm);
+      padding: 10px 12px;
+    }
+    .tip-icon { font-size: 17px; flex-shrink: 0; margin-top: 1px; }
+    .tip-text { font-size: 14px; color: var(--text); line-height: 1.5; }
+    .tip-text a { color: var(--blue); text-decoration: none; }
+    .tip-text a:active { text-decoration: underline; }
+
+    /* Log screen */
+    .log-empty {
+      text-align: center;
+      padding: 60px 20px;
+      color: var(--muted);
+      font-size: 14px;
+    }
+    .log-date-label {
+      font-size: 12px;
+      color: var(--faint);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      margin: 20px 0 8px;
+    }
+    .log-item {
+      background: var(--surface);
+      border: 0.5px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 12px 14px;
+      margin-bottom: 8px;
+    }
+    .log-item-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      margin-bottom: 4px;
+    }
+    .log-item-original { font-size: 13px; color: var(--muted); font-style: italic; flex: 1; margin-right: 8px; }
+    .log-item-time { font-size: 11px; color: var(--faint); white-space: nowrap; }
+    .log-item-nudge { font-size: 13px; color: var(--text); line-height: 1.45; }
+    .log-clear-btn {
+      margin: 20px 0;
+      padding: 10px;
+      width: 100%;
+      border: 0.5px solid var(--border-mid);
+      border-radius: var(--radius-sm);
+      background: transparent;
+      color: var(--muted);
+      font-size: 13px;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+<div class="app">
+  <div class="header">
+    <h1>Better decisions</h1>
+    <p>No judgment. Just a smarter way through it.</p>
+  </div>
+
+  <div class="tabs">
+    <button class="tab active" onclick="showScreen('log-in')">What are you about to do?</button>
+    <button class="tab" onclick="showScreen('history')">Past log</button>
+  </div>
+
+  <!-- Log-in screen -->
+  <div class="screen visible" id="screen-log-in">
+    <div class="input-wrap">
+      <div class="input-label">What's the urge?</div>
+      <textarea id="inputBox" placeholder="I want to smoke weed this afternoon…&#10;About to eat the whole bag of crisps…&#10;Going to skip the gym again…" rows="4"></textarea>
+    </div>
+    <button class="submit-btn" id="submitBtn" onclick="handleSubmit()">Get a better way</button>
+
+    <div class="loading" id="loadingEl">
+      <div class="dots"><div class="dot"></div><div class="dot"></div><div class="dot"></div></div>
+      Finding a smarter angle…
+    </div>
+
+    <div id="todayArea"></div>
+  </div>
+
+  <!-- History screen -->
+  <div class="screen" id="screen-history">
+    <div id="historyArea"></div>
+  </div>
+</div>
+
+<script>
+const STORAGE_KEY = 'bd_log_v1';
+
+function loadLog() {
+  try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]'); }
+  catch { return []; }
+}
+
+function saveLog(log) {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(log));
+}
+
+function showScreen(name) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('visible'));
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('screen-' + name).classList.add('visible');
+  event.target.classList.add('active');
+  if (name === 'history') renderHistory();
+}
+
+function timeNow() {
+  return new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+}
+
+function dateLabel(iso) {
+  const d = new Date(iso);
+  const today = new Date();
+  const diff = Math.floor((today - d) / 86400000);
+  if (diff === 0) return 'Today';
+  if (diff === 1) return 'Yesterday';
+  return d.toLocaleDateString([], { weekday: 'long', day: 'numeric', month: 'short' });
+}
+
+function categoryClass(cat) {
+  const map = { body: 'cat-body', food: 'cat-food', mood: 'cat-mood', energy: 'cat-energy', habits: 'cat-habits' };
+  return map[cat] || 'cat-mood';
+}
+
+function categoryEmoji(cat) {
+  const map = { body: '🌿', food: '🍎', mood: '💛', energy: '⚡', habits: '🔄' };
+  return map[cat] || '✨';
+}
+
+function tipIcon(icon) {
+  const map = {
+    'ti-droplet': '💧', 'ti-flame': '🔥', 'ti-heart': '❤️',
+    'ti-walk': '🚶', 'ti-moon': '🌙', 'ti-sun': '☀️',
+    'ti-apple': '🍎', 'ti-yoga': '🧘', 'ti-music': '🎵',
+    'ti-clock': '⏱️', 'ti-arrow-up-right': '↗️', 'ti-wind': '💨',
+    'ti-leaf': '🌿', 'ti-bowl': '🥣', 'ti-eye': '👁️'
+  };
+  return map[icon] || '•';
+}
+
+async function handleSubmit() {
+  const input = document.getElementById('inputBox').value.trim();
+  if (!input) return;
+
+  const btn = document.getElementById('submitBtn');
+  const loading = document.getElementById('loadingEl');
+  btn.disabled = true;
+  loading.classList.add('show');
+
+  try {
+    const res = await fetch('/api/suggest', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ input })
+    });
+
+    if (!res.ok) throw new Error('API error');
+    const data = await res.json();
+
+    const entry = {
+      id: Date.now(),
+      original: input,
+      nudge: data.nudge,
+      category: data.category,
+      tips: data.tips,
+      timestamp: new Date().toISOString(),
+      time: timeNow()
+    };
+
+    const log = loadLog();
+    log.unshift(entry);
+    saveLog(log);
+
+    renderTodayCard(entry, true);
+    document.getElementById('inputBox').value = '';
+
+  } catch (e) {
+    const area = document.getElementById('todayArea');
+    const err = document.createElement('div');
+    err.className = 'suggestion';
+    err.innerHTML = '<p style="color:var(--muted);font-size:14px;">Couldn\'t reach the server. Check your connection and try again.</p>';
+    area.prepend(err);
+  }
+
+  btn.disabled = false;
+  loading.classList.remove('show');
+}
+
+function renderTodayCard(entry, prepend = false) {
+  const area = document.getElementById('todayArea');
+  const tipsHTML = entry.tips.map(t => `
+    <div class="tip">
+      <span class="tip-icon">${tipIcon(t.icon)}</span>
+      <span class="tip-text">${t.text}</span>
+    </div>
+  `).join('');
+
+  const card = document.createElement('div');
+  card.className = 'suggestion';
+  card.innerHTML = `
+    <div class="suggestion-meta">
+      <span class="category-tag ${categoryClass(entry.category)}">${categoryEmoji(entry.category)} ${entry.category}</span>
+      <span class="suggestion-time">${entry.time}</span>
+    </div>
+    <div class="suggestion-original">"${entry.original}"</div>
+    <div class="nudge">${entry.nudge}</div>
+    <div class="tips">${tipsHTML}</div>
+  `;
+
+  if (prepend) area.prepend(card);
+  else area.appendChild(card);
+}
+
+function renderHistory() {
+  const area = document.getElementById('historyArea');
+  const log = loadLog();
+
+  if (log.length === 0) {
+    area.innerHTML = '<div class="log-empty">No entries yet.<br>Start logging your decisions on the other tab.</div>';
+    return;
+  }
+
+  let lastDate = null;
+  let html = '';
+
+  log.forEach(entry => {
+    const entryDate = new Date(entry.timestamp).toDateString();
+    if (entryDate !== lastDate) {
+      html += `<div class="log-date-label">${dateLabel(entry.timestamp)}</div>`;
+      lastDate = entryDate;
+    }
+    html += `
+      <div class="log-item">
+        <div class="log-item-top">
+          <div class="log-item-original">"${entry.original}"</div>
+          <span class="log-item-time">${entry.time}</span>
+        </div>
+        <div class="log-item-nudge">${entry.nudge}</div>
+      </div>
+    `;
+  });
+
+  html += '<button class="log-clear-btn" onclick="clearLog()">Clear all history</button>';
+  area.innerHTML = html;
+}
+
+function clearLog() {
+  if (confirm('Delete all history?')) {
+    localStorage.removeItem(STORAGE_KEY);
+    renderHistory();
+  }
+}
+
+// Load today's entries on boot
+window.addEventListener('DOMContentLoaded', () => {
+  const log = loadLog();
+  const todayStr = new Date().toDateString();
+  const todayEntries = log.filter(e => new Date(e.timestamp).toDateString() === todayStr);
+  todayEntries.forEach(e => renderTodayCard(e));
+});
+
+document.getElementById('inputBox').addEventListener('keydown', e => {
+  if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); handleSubmit(); }
+});
+</script>
+</body>
+</html>
